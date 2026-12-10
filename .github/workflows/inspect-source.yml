@@ -1,0 +1,25 @@
+name: Inspect Muskwire backend source
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract embedded source
+        run: |
+          mkdir -p source
+          cat .muskwire/source-parts/*.b64 | base64 --decode | tar -xJf - -C source
+          echo "=== BACKEND FILES ==="
+          find source/muskwire/backend -type f -maxdepth 4 -print
+          echo "=== SOURCE REFERENCES ==="
+          grep -RniE "google.?news|rss|feed|@app\.(get|post)|APIRouter|FastAPI|/api/" source/muskwire/backend --include="*.py" | head -n 260
+          echo "=== API CLIENT REFERENCES ==="
+          grep -RniE "stories|sync|health|/api/" source/muskwire/android/app/src/main/java --include="*.kt" | head -n 200
