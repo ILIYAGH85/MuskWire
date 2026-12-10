@@ -88,6 +88,10 @@ jobs:
       - name: Test direct publisher source registry
         run: PYTHONPATH=source/muskwire/backend python -m unittest discover -s ops -p 'test_*.py' -v
 
+      - name: Check live publisher RSS endpoints
+        continue-on-error: true
+        run: python ops/check_feeds.py source/muskwire/backend/source_registry.json
+
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
