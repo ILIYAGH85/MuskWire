@@ -73,6 +73,9 @@ jobs:
           main.write_text(k.replace(old_title, new_title, 1), encoding="utf-8")
           PY
 
+      - name: Apply direct publisher feed registry
+        run: python ops/patch_backend.py source/muskwire/backend/muskwire.py
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
