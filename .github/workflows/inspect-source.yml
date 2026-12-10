@@ -17,9 +17,11 @@ jobs:
         run: |
           mkdir -p source
           cat .muskwire/source-parts/*.b64 | base64 --decode | tar -xJf - -C source
-          echo "=== BACKEND FILES ==="
-          find source/muskwire/backend -type f -maxdepth 4 -print
-          echo "=== SOURCE REFERENCES ==="
-          grep -RniE "google.?news|rss|feed|@app\.(get|post)|APIRouter|FastAPI|/api/" source/muskwire/backend --include="*.py" | head -n 260
-          echo "=== API CLIENT REFERENCES ==="
-          grep -RniE "stories|sync|health|/api/" source/muskwire/android/app/src/main/java --include="*.kt" | head -n 200
+          echo "=== BACKEND SOURCE (1-620) ==="
+          nl -ba source/muskwire/backend/muskwire.py | sed -n '1,620p'
+          echo "=== SOURCE REGISTRY ==="
+          cat source/muskwire/backend/source_registry.json
+          echo "=== ANDROID API ==="
+          cat source/muskwire/android/app/src/main/java/com/muskwire/app/data/Api.kt
+          echo "=== ANDROID CLIENT BASE URL ==="
+          grep -RniE "baseUrl|base_url|muskwire-iliya" source/muskwire/android/app/src/main/java source/muskwire/android/app/build.gradle.kts
