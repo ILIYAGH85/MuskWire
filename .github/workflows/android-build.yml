@@ -85,6 +85,9 @@ jobs:
         working-directory: source/muskwire/backend
         run: python -m unittest discover -s tests -v
 
+      - name: Test direct publisher source registry
+        run: PYTHONPATH=source/muskwire/backend python -m unittest discover -s ops -p 'test_*.py' -v
+
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
