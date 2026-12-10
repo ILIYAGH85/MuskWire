@@ -42,6 +42,35 @@ jobs:
           if marker not in s:
               raise SystemExit("Cache.kt package declaration not found")
           p.write_text(s.replace(marker, marker + "\nimport com.muskwire.app.BuildConfig\n", 1))
+
+          # Muskwire launcher and in-app brand mark.
+          res = Path("source/muskwire/android/app/src/main/res")
+          (res / "drawable").mkdir(parents=True, exist_ok=True)
+          (res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+          (res / "values").mkdir(parents=True, exist_ok=True)
+          (res / "drawable/ic_muskwire_foreground.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFF4F4F5" android:pathData="M18,79 L18,29 L31,29 L54,59 L77,29 L90,29 L90,79 L76,79 L76,51 L54,79 L32,51 L32,79 Z"/>
+              <path android:fillColor="#FFE1B65C" android:pathData="M20,86 C39,96 72,96 91,86 L91,91 C70,103 39,103 17,91 Z"/>
+              <path android:fillColor="#FFE1B65C" android:pathData="M82,18 L91,18 L91,27 L82,27 Z"/>
+          </vector>""", encoding="utf-8")
+          (res / "values/muskwire_icon_bg.xml").write_text("""<resources><color name="muskwire_icon_bg">#101114</color></resources>""", encoding="utf-8")
+          (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/muskwire_icon_bg"/>
+              <foreground android:drawable="@drawable/ic_muskwire_foreground"/>
+          </adaptive-icon>""", encoding="utf-8")
+          manifest = Path("source/muskwire/android/app/src/main/AndroidManifest.xml")
+          m = manifest.read_text()
+          m = m.replace('android:label="Muskwire"', 'android:label="Muskwire"\n        android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher"')
+          manifest.write_text(m, encoding="utf-8")
+          main = Path("source/muskwire/android/app/src/main/java/com/muskwire/app/MainActivity.kt")
+          k = main.read_text()
+          k = k.replace("import androidx.compose.ui.platform.LocalContext", "import androidx.compose.ui.platform.LocalContext\nimport androidx.compose.ui.res.painterResource")
+          old_title = 'title = { Column { Text("MUSKWIRE", fontWeight = FontWeight.Black); Text("Musk ecosystem intelligence", style = MaterialTheme.typography.labelSmall) } },'
+          new_title = 'title = { Row(verticalAlignment = Alignment.CenterVertically) { androidx.compose.foundation.Image(painter = painterResource(R.drawable.ic_muskwire_foreground), contentDescription = "Muskwire", modifier = Modifier.size(38.dp)); Spacer(Modifier.width(8.dp)); Column { Text("MUSKWIRE", fontWeight = FontWeight.Black); Text("Musk ecosystem intelligence", style = MaterialTheme.typography.labelSmall) } } },'
+          if old_title not in k:
+              raise SystemExit("MainActivity title block not found")
+          main.write_text(k.replace(old_title, new_title, 1), encoding="utf-8")
           PY
 
       - name: Set up Python
@@ -74,7 +103,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: source/muskwire/android
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug -PmuskwireApiBaseUrl=https://muskwire-iliya-api-85.onrender.com/
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
