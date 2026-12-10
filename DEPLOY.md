@@ -13,7 +13,15 @@ The Android app uses this backend URL:
 5. Wait for the service to become **Live**.
 6. Open `https://muskwire-iliya-api-85.onrender.com/api/health`. A JSON response with `"ok": true` confirms that the API is online.
 
-The repository's Android workflow builds the APK with this API URL and adds the Muskwire launcher and in-app icon.
+The Render build extracts the backend and applies `ops/patch_backend.py`. This replaces the old Google News search feeds with direct publisher RSS feeds. The first source set includes Bloomberg, CNBC, Financial Times, The Wall Street Journal, The Verge, TechCrunch, Ars Technica, WIRED, Engadget, SpaceNews, Payload, Spaceflight Now, NASA, Electrek, InsideEVs, TESLARATI, and IEEE Spectrum.
+
+The collector keeps the publisher name and original article URL. It filters out stories that do not match Elon Musk or a supported company. It reads RSS metadata and summaries; it does not bypass article paywalls or copy full paid articles.
+
+Google News is not used as a publisher source. Reuters does not currently offer a public RSS feed that this collector can use. A licensed Reuters API or approved provider would be needed to add it as a direct source.
+
+## Android build
+
+The Android workflow applies the same backend patch, runs the backend and source-registry tests, then builds the APK. The app uses the Render URL above.
 
 ## Free-tier limits
 
