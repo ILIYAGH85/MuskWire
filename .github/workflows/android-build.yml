@@ -36,6 +36,12 @@ jobs:
           if old not in s:
               raise SystemExit("Expected compileSdk = 37 in app/build.gradle.kts")
           p.write_text(s.replace(old, new, 1))
+          p = Path("source/muskwire/android/app/src/main/java/com/muskwire/app/data/Cache.kt")
+          s = p.read_text()
+          marker = "package com.muskwire.app.data\n"
+          if marker not in s:
+              raise SystemExit("Cache.kt package declaration not found")
+          p.write_text(s.replace(marker, marker + "\nimport com.muskwire.app.BuildConfig\n", 1))
           PY
 
       - name: Set up Python
