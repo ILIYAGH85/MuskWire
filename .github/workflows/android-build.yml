@@ -23,8 +23,20 @@ jobs:
           cat .muskwire/source-parts/*.b64 | base64 --decode | tar -xJf - -C source
           test -f source/muskwire/backend/muskwire.py
           test -f source/muskwire/android/settings.gradle.kts
-          # Android API 37 is not yet available from the runner SDK repository.
-          sed -i 's/compileSdk = 37/compileSdk = 36/' source/muskwire/android/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/muskwire/android/app/build.gradle.kts")
+          s = p.read_text()
+          old = "compileSdk = 37"
+          new = """compileSdk {
+                  version = release(37) {
+                      minorApiLevel = 2
+                  }
+              }"""
+          if old not in s:
+              raise SystemExit("Expected compileSdk = 37 in app/build.gradle.kts")
+          p.write_text(s.replace(old, new, 1))
+          PY
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -47,7 +59,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
