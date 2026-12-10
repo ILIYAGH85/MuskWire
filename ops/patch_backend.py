@@ -106,6 +106,15 @@ def main() -> None:
     if 'if not tags["companies"]:' not in text:
         raise SystemExit("Could not add relevance filter to add_article()")
 
+    # The original classifier returned "Musk Ecosystem" for every unmatched story.
+    # Only retain that label when the actual text names Elon Musk.
+    old_return = '"companies": companies or ["Musk Ecosystem"]'
+    new_return = '"companies": companies'
+    if old_return in text:
+        text = text.replace(old_return, new_return, 1)
+    elif new_return not in text:
+        raise SystemExit("Could not remove the unmatched-story fallback from classify()")
+
     old_seed = NL.join([
         '            con.execute("INSERT OR IGNORE INTO sources(id,name,url,type,country,language,reliability,enabled) VALUES(?,?,?,?,?,?,?,1)",',
         '                        (s["id"], s["name"], s["url"], s["type"], s["country"], s["language"], s["reliability"]))',
