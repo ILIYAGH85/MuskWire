@@ -11,6 +11,8 @@ import pprint
 import sys
 from pathlib import Path
 
+NL = chr(10)
+
 SOURCES = [
     ("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/news.rss", "Business and finance", "Global", "en"),
     ("cnbc", "CNBC", "https://www.cnbc.com/id/100003114/device/rss/rss.html", "Business and finance", "US", "en"),
@@ -55,22 +57,22 @@ def main() -> None:
 
     text = backend_file.read_text(encoding="utf-8")
 
-    # Replace the entire Google News search-feed factory.
     start_marker = "def make_sources() -> list[dict]:"
-    end_marker = "\\nDEFAULT_SOURCES = make_sources()"
+    end_marker = NL + "DEFAULT_SOURCES = make_sources()"
     start = text.find(start_marker)
     end = text.find(end_marker, start)
     if start < 0 or end < 0:
         raise SystemExit("Could not find make_sources() block in backend")
-    factory = (
-        "def make_sources() -> list[dict]:\\n"
-        "    # Direct publisher and official-agency feeds. Do not route articles through Google News.\\n"
-        "    return " + pprint.pformat(source_rows, width=110, sort_dicts=False) + "\\n"
-    )
+    factory = NL.join([
+        "def make_sources() -> list[dict]:",
+        "    # Direct publisher and official-agency feeds. Do not route articles through Google News.",
+        "    return " + pprint.pformat(source_rows, width=110, sort_dicts=False),
+        "",
+    ])
     text = text[:start] + factory + text[end:]
 
     old_signature = "def parse_feed(xml_bytes: bytes, language: str) -> list[dict]:"
-    new_signature = "def parse_feed(xml_bytes: bytes, language: str, default_publisher: str = \\"Unknown publisher\\") -> list[dict]:"
+    new_signature = 'def parse_feed(xml_bytes: bytes, language: str, default_publisher: str = "Unknown publisher") -> list[dict]:'
     if old_signature in text:
         text = text.replace(old_signature, new_signature, 1)
     if new_signature not in text:
@@ -88,30 +90,33 @@ def main() -> None:
     if new_parse_call not in text:
         raise SystemExit("Could not pass source publisher name into parse_feed()")
 
-    old_classify = '    tags = classify(item["title"], item.get("description", ""), publisher_url)\\n    cluster = find_cluster'
-    new_classify = (
-        '    tags = classify(item["title"], item.get("description", ""), publisher_url)\\n'
-        '    # General publisher feeds contain many unrelated articles. Keep only the Musk ecosystem.\\n'
-        '    if not tags["companies"]:\\n'
-        '        return False\\n'
-        '    cluster = find_cluster'
-    )
+    old_classify = NL.join([
+        '    tags = classify(item["title"], item.get("description", ""), publisher_url)',
+        '    cluster = find_cluster',
+    ])
+    new_classify = NL.join([
+        '    tags = classify(item["title"], item.get("description", ""), publisher_url)',
+        '    # General publisher feeds contain many unrelated articles. Keep only the Musk ecosystem.',
+        '    if not tags["companies"]:',
+        '        return False',
+        '    cluster = find_cluster',
+    ])
     if old_classify in text:
         text = text.replace(old_classify, new_classify, 1)
     if 'if not tags["companies"]:' not in text:
         raise SystemExit("Could not add relevance filter to add_article()")
 
-    old_seed = (
-        '            con.execute("INSERT OR IGNORE INTO sources(id,name,url,type,country,language,reliability,enabled) VALUES(?,?,?,?,?,?,?,1)",\\n'
-        '                        (s["id"], s["name"], s["url"], s["type"], s["country"], s["language"], s["reliability"]))'
-    )
-    new_seed = (
-        '            con.execute("INSERT INTO sources(id,name,url,type,country,language,reliability,enabled) VALUES(?,?,?,?,?,?,?,1)\\n'
-        '                        ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=excluded.url,type=excluded.type,country=excluded.country,language=excluded.language,reliability=excluded.reliability",\\n'
-        '                        (s["id"], s["name"], s["url"], s["type"], s["country"], s["language"], s["reliability"]))\\n'
-        '        # Disable legacy Google News discovery feeds from earlier installations.\\n'
-        '        con.execute("UPDATE sources SET enabled=0 WHERE url LIKE \'https://news.google.com/%\'")'
-    )
+    old_seed = NL.join([
+        '            con.execute("INSERT OR IGNORE INTO sources(id,name,url,type,country,language,reliability,enabled) VALUES(?,?,?,?,?,?,?,1)",',
+        '                        (s["id"], s["name"], s["url"], s["type"], s["country"], s["language"], s["reliability"]))',
+    ])
+    new_seed = NL.join([
+        '            con.execute("INSERT INTO sources(id,name,url,type,country,language,reliability,enabled) VALUES(?,?,?,?,?,?,?,1) "',
+        '                        "ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=excluded.url,type=excluded.type,country=excluded.country,language=excluded.language,reliability=excluded.reliability",',
+        '                        (s["id"], s["name"], s["url"], s["type"], s["country"], s["language"], s["reliability"]))',
+        '        # Disable legacy Google News discovery feeds from earlier installations.',
+        '        con.execute("UPDATE sources SET enabled=0 WHERE url LIKE \'https://news.google.com/%\'")',
+    ])
     if old_seed in text:
         text = text.replace(old_seed, new_seed, 1)
     elif 'ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=excluded.url' not in text:
@@ -119,9 +124,8 @@ def main() -> None:
 
     backend_file.write_text(text, encoding="utf-8")
     registry_path = backend_file.with_name("source_registry.json")
-    registry_path.write_text(json.dumps(source_rows, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    registry_path.write_text(json.dumps(source_rows, ensure_ascii=False, indent=2) + NL, encoding="utf-8")
 
-    # Verify that the patched source does not retain Google News discovery URLs.
     if "news.google.com/rss/search" in text:
         raise SystemExit("Google News feed factory still exists after patch")
     print(f"Installed {len(source_rows)} direct publisher and agency feeds in {backend_file}")
